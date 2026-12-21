@@ -64,6 +64,10 @@ channels:
 tune_in: random
 
 start_channel: 2          # which channel the box powers on to
+# Power on to the channel you were last watching instead (start_channel is then
+# only used the very first time, or if that channel was removed). The number is
+# kept in ~/.local/state/nostalgiabox/last_channel.
+remember_channel: false
 
 # --- The "feel" of the TV ----------------------------------------------------
 # Shows keep their own aspect ratio (4:3 is pillar-boxed, 16:9 fills the screen)

@@ -15,6 +15,7 @@ the whole thing (see ``step`` / ``handle_event`` / ``process_pending``).
 from __future__ import annotations
 
 import logging
+import os
 import queue
 import subprocess
 import time
@@ -35,6 +36,28 @@ from .static_gen import (
 )
 
 log = logging.getLogger(__name__)
+
+# Where remember_channel keeps the last watched channel number.
+LAST_CHANNEL_FILE = Path(
+    os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+) / "nostalgiabox" / "last_channel"
+
+
+def _save_last_channel(number: int) -> None:
+    try:
+        LAST_CHANNEL_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = LAST_CHANNEL_FILE.with_suffix(".tmp")
+        tmp.write_text(str(number), encoding="utf-8")
+        os.replace(tmp, LAST_CHANNEL_FILE)  # atomic: pulling the plug never leaves it empty
+    except OSError:
+        log.warning("could not save the last channel", exc_info=True)
+
+
+def _load_last_channel() -> Optional[int]:
+    try:
+        return int(LAST_CHANNEL_FILE.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None
 
 
 class TVApp:
@@ -263,6 +286,9 @@ class TVApp:
         """Tune into the currently selected channel."""
         channel = self.lineup.current
         self.overlay.clear_standby()
+        if self.config.remember_channel:
+            # Saved on every tune, not at shutdown: the Pi is often just unplugged.
+            _save_last_channel(channel.number)
 
         request = channel.tune_in()
         self._pending_banner = None
@@ -434,10 +460,11 @@ class TVApp:
             self.lineup.current.remember(self._playing_path, pos)
 
     def _select_start_channel(self) -> None:
-        if self.config.start_channel is not None and self.lineup.has_number(
-            self.config.start_channel
-        ):
-            self.lineup.select_number(self.config.start_channel)
+        last = _load_last_channel() if self.config.remember_channel else None
+        for number in (last, self.config.start_channel):
+            if number is not None and self.lineup.has_number(number):
+                self.lineup.select_number(number)
+                return
 
     def _resolve_asset(self, filename: str) -> Optional[Path]:
         path = self._assets_dir / filename
