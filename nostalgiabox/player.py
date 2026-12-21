@@ -113,7 +113,9 @@ class MpvPlayer(Player):
         self,
         *,
         fullscreen: bool = True,
-        hwdec: str = "auto-safe",
+        # auto-safe never picks the Pi 4's H.264 decoder (v4l2m2m), so H.264 ran
+        # on the CPU; drm-copy covers HEVC; auto-safe stays as fallback elsewhere.
+        hwdec: str = "v4l2m2m-copy,drm-copy,auto-safe",
         glsl_shaders: Optional[str] = None,
         fonts_dir: Optional[Path] = None,
         force_4_3: bool = True,
