@@ -234,6 +234,8 @@ Kids will unplug it. Two things keep the SD card from getting corrupted:
   **Performance Options → Overlay File System → Enable** (and write-protect the
   boot partition). This makes the SD read-only, so pulling the plug can *never*
   corrupt it. (To update later, disable the overlay, update, then re-enable it.)
+  Note: with the overlay on, nothing written survives a reboot, so
+  `remember_channel` always falls back to `start_channel`.
 
 **Done!** Plug it in and enjoy your nostalgia box.
 
@@ -275,6 +277,7 @@ All settings live in `config.yaml`:
 ```yaml
 tune_in: random          # random | resume | broadcast
 start_channel: 2         # channel to power on to
+remember_channel: false  # true = power on to the last watched channel instead
 start_offset: [6, 10]    # start each episode a random 6-10s in (or a fixed number)
 transition: none         # channel-change effect: none | glitch | static
 bridge_seconds: 0.8      # keep the current show playing while the next loads

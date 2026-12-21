@@ -289,3 +289,33 @@ def test_resume_mode_restarts_where_left(tmp_path):
     send(app, Action.CHANNEL_DOWN)  # back to ch 2 -> resume at 42
     assert player.current == playing
     assert player.played[-1] == (playing, 42.0)
+
+
+def test_remember_channel_powers_on_to_last_watched(tmp_path, monkeypatch):
+    import nostalgiabox.app as app_module
+
+    monkeypatch.setattr(app_module, "LAST_CHANNEL_FILE", tmp_path / "state" / "last_channel")
+    app, _, _ = build_app(tmp_path, remember_channel=True)
+    app.start()
+    assert app.lineup.current.number == 2  # nothing saved yet -> start_channel
+    send(app, Action.CHANNEL_UP)
+    assert app.lineup.current.number == 3
+
+    app2, _, _ = build_app(tmp_path, remember_channel=True)
+    app2.start()
+    assert app2.lineup.current.number == 3
+
+    app3, _, _ = build_app(tmp_path)  # option off -> start_channel as before
+    app3.start()
+    assert app3.lineup.current.number == 2
+
+
+def test_remember_channel_ignores_a_removed_channel(tmp_path, monkeypatch):
+    import nostalgiabox.app as app_module
+
+    state = tmp_path / "last_channel"
+    state.write_text("99")
+    monkeypatch.setattr(app_module, "LAST_CHANNEL_FILE", state)
+    app, _, _ = build_app(tmp_path, remember_channel=True)
+    app.start()
+    assert app.lineup.current.number == 2

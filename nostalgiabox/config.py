@@ -94,6 +94,7 @@ class Config:
     video_extensions: tuple[str, ...] = DEFAULT_VIDEO_EXTENSIONS
     tune_in: str = "random"
     start_channel: Optional[int] = None
+    remember_channel: bool = False         # power on to the last watched channel
 
     # Presentation / "feel" of the TV.
     force_4_3: bool = False                # if true, letterbox everything to 4:3;
@@ -310,6 +311,7 @@ def config_from_dict(data: Dict[str, Any], *, base_dir: Optional[Path] = None) -
         video_extensions=extensions,
         tune_in=tune_in,
         start_channel=start_channel,
+        remember_channel=bool(data.get("remember_channel", False)),
         force_4_3=bool(data.get("force_4_3", False)),
         start_offset_min=_offset_range(data)[0],
         start_offset_max=_offset_range(data)[1],
